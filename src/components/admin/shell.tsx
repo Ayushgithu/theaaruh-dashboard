@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Bell, ShieldCheck, GalleryHorizontal, ImageIcon, Inbox, SlidersHorizontal, Undo2, Shirt, LayoutDashboard, Megaphone, Menu, Settings, ExternalLink, ShoppingBag, ShoppingCart, Users, Search, GripVertical, Ruler, LayoutGrid, Clapperboard, Star, Tag } from "lucide-react";
+import { DatabaseBackup, FileText, History, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Drawer } from "@/components/ui/drawer";
 import { LogoMark } from "@/components/ui/icons";
@@ -45,6 +46,7 @@ const sections: { title: string; items: NavItem[] }[] = [
     title: "Shop",
     items: [
       { label: "Orders", href: "/admin/orders", Icon: ShoppingBag, badge: "orders" },
+      { label: "Invoices", href: "/admin/invoices", Icon: FileText },
       { label: "Returns", href: "/admin/returns", Icon: Undo2, badge: "returns" },
       { label: "Carts", href: "/admin/carts", Icon: ShoppingCart, badge: "carts" },
       { label: "Customers", href: "/admin/customers", Icon: Users },
@@ -75,6 +77,9 @@ const sections: { title: string; items: NavItem[] }[] = [
     items: [
       { label: "Notifications", href: "/admin/notifications", Icon: Bell },
       { label: "Store rules", href: "/admin/rules", Icon: SlidersHorizontal },
+      { label: "Invoice settings", href: "/admin/invoice-settings", Icon: Receipt },
+      { label: "Activity log", href: "/admin/activity", Icon: History },
+      { label: "Backup & restore", href: "/admin/backup", Icon: DatabaseBackup },
       { label: "Settings", href: "/admin/settings", Icon: Settings },
     ],
   },

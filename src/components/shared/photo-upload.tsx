@@ -46,7 +46,7 @@ export function PhotoUpload({ files, onChange, max = 5, maxMb = 5 }: {
         <button type="button" onClick={() => inputRef.current?.click()} className="mt-1 inline-flex min-h-11 items-center px-3 text-sm font-semibold text-primary hover:underline">
           choose from your device
         </button>
-        <p className="text-xs">Up to {max} photos, {maxMb} MB each. Show the lid, screen, keyboard and ports.</p>
+        <p className="text-xs">Up to {max} photos, {maxMb} MB each. Use bright, clear photos from the front, back and a close-up of the fabric.</p>
         <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       </div>
       {items.length > 0 && (

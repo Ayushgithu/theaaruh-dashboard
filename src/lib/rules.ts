@@ -15,6 +15,12 @@ export interface StoreRules {
   delivery: { handlingDays: number; cutoffHour: number; transitMin: number; transitMax: number; sundayOff: boolean; overrides: { prefix: string; min: number; max: number }[] };
   /** Home-page sections the owner can switch off in Dashboard → Store rules. */
   homeSections: { bestSellers: boolean; shopBy: boolean; newArrivals: boolean; lookbook: boolean };
+  /** Gift options at checkout: gift wrap, a message card, and an invoice without prices. */
+  gift: { enabled: boolean; wrapFee: number; messageCard: boolean; hidePrices: boolean };
+  /** Custom stitching (own measurements). Off by default; each product also has its own "Offer custom stitching" tick. */
+  stitching: { enabled: boolean; fee: number; extraDays: number; fields: string[]; note: string };
+  /** Reorder alerts: the bell warns when a size has this many pieces or fewer (a product can set its own level). */
+  reorder: { enabled: boolean; threshold: number };
 }
 
 export const DEFAULT_RULES: StoreRules = {
@@ -44,6 +50,9 @@ export const DEFAULT_RULES: StoreRules = {
   wallet: { enabled: true, bonusPercent: 0 },
   delivery: { handlingDays: 1, cutoffHour: 16, transitMin: 3, transitMax: 6, sundayOff: true, overrides: [] },
   homeSections: { bestSellers: true, shopBy: true, newArrivals: true, lookbook: true },
+  gift: { enabled: false, wrapFee: 49, messageCard: true, hidePrices: true },
+  stitching: { enabled: false, fee: 0, extraDays: 5, fields: ["Bust", "Waist", "Hip", "Shoulder", "Length", "Sleeve length"], note: "Stitched to your measurements (in inches). Custom-stitched pieces cannot be returned." },
+  reorder: { enabled: true, threshold: 3 },
 };
 
 type Deep<T> = { [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object ? Deep<T[K]> : T[K] };
@@ -64,6 +73,9 @@ export function mergeRules(saved?: Deep<StoreRules> | null): StoreRules {
     wallet: { ...d.wallet, ...s.wallet },
     delivery: { ...d.delivery, ...s.delivery, overrides: s.delivery?.overrides ?? d.delivery.overrides },
     homeSections: { ...d.homeSections, ...s.homeSections },
+    gift: { ...d.gift, ...s.gift },
+    stitching: { ...d.stitching, ...s.stitching, fields: s.stitching?.fields?.length ? (s.stitching.fields as string[]) : d.stitching.fields },
+    reorder: { ...d.reorder, ...s.reorder },
   };
 }
 
@@ -89,6 +101,13 @@ export function computeTotals(lines: { price: number; quantity: number }[], rule
   const free = lines.length === 0 || subtotal >= rules.shipping.freeAbove;
   const shipping = free ? 0 : rules.shipping.fee;
   return { subtotal, shipping, total: subtotal + shipping };
+}
+
+/** Extra charges added on top of the items: gift wrap (once per order) and custom stitching (per stitched piece). */
+export function extraFees(rules: Pick<StoreRules, "gift" | "stitching">, o: { giftWrap?: boolean; stitchedUnits?: number }) {
+  const giftFee = rules.gift.enabled && o.giftWrap ? Math.max(0, Math.round(rules.gift.wrapFee)) : 0;
+  const stitchingFee = rules.stitching.enabled ? Math.max(0, Math.round(rules.stitching.fee)) * Math.max(0, o.stitchedUnits ?? 0) : 0;
+  return { giftFee, stitchingFee };
 }
 
 /* ------------------------------------------------------------------ size advisor */

@@ -22,7 +22,9 @@ export function toOrder(d: Doc): Order {
   return {
     id: id(d), orderNumber: d.orderNumber, userId: id(d.user),
     customer: { name: (d.customer?.name ?? "").toUpperCase(), email: d.customer?.email ?? "", phone: d.customer?.phone ?? "" },
-    items: (d.items ?? []).map((i: Doc) => ({ productId: id(i.product), size: i.size || undefined, color: i.color || undefined, slug: i.slug, name: i.name, brand: i.brand, price: i.price, quantity: i.quantity, image: i.image || undefined, art: i.art, returnable: i.returnable !== false, exchangeable: i.exchangeable !== false })),
+    items: (d.items ?? []).map((i: Doc) => ({ productId: id(i.product), size: i.size || undefined, color: i.color || undefined, slug: i.slug, name: i.name, brand: i.brand, price: i.price, quantity: i.quantity, image: i.image || undefined, art: i.art, stitch: i.stitch?.measurements && Object.keys(i.stitch.measurements).length ? { measurements: i.stitch.measurements, note: i.stitch.note || undefined } : undefined, returnable: i.returnable !== false, exchangeable: i.exchangeable !== false })),
+    gift: d.gift?.wrap || d.gift?.message || d.gift?.hidePrices ? { wrap: !!d.gift.wrap, message: d.gift.message || undefined, from: d.gift.from || undefined, hidePrices: !!d.gift.hidePrices } : undefined,
+    giftFee: d.giftFee || undefined, stitchingFee: d.stitchingFee || undefined,
     subtotal: d.subtotal, discount: d.discount || undefined, coupon: d.coupon?.code ? { code: d.coupon.code, title: d.coupon.title || undefined } : undefined, shipping: d.shipping, total: d.total,
     address: { name: d.address?.name ?? "", phone: d.address?.phone ?? "", line1: d.address?.line1 ?? "", line2: d.address?.line2 || undefined, city: d.address?.city ?? "", state: d.address?.state ?? "", pincode: d.address?.pincode ?? "" },
     payment: {

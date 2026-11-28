@@ -7,8 +7,9 @@ import { cancelOrder } from "@/lib/orders";
 import { canTransition } from "@/lib/order-flow";
 import { notifyOrder } from "@/lib/order-notify";
 import { toOrder } from "@/lib/repo-shop";
+import { logActivity } from "@/lib/activity";
 
-export const PATCH = adminRoute(async (req, { params }) => {
+export const PATCH = adminRoute(async (req, { params }, session) => {
   const { id } = await params;
   if (!mongoose.isValidObjectId(id)) throw new HttpError("Order not found.", 404);
   const v = adminOrderUpdateSchema.parse(await readJson(req));
@@ -17,11 +18,13 @@ export const PATCH = adminRoute(async (req, { params }) => {
   if (v.status === "cancelled") {
     const cancelled = await cancelOrder(id, { by: "admin", note: v.note });
     notifyOrder("cancelled", cancelled);
+    await logActivity(session, { action: "order.cancel", kind: "order", entityId: id, label: cancelled.orderNumber, summary: `Cancelled order${v.note ? `: ${v.note}` : ""}` });
     return ok({ order: toOrder(cancelled.toObject()) });
   }
 
   const order = await OrderModel.findById(id);
   if (!order) throw new HttpError("Order not found.", 404);
+  const was = order.status as string;
   if (!canTransition(order.status, v.status)) throw new HttpError(`An order that is "${order.status.replace("_", " ")}" cannot be changed to "${v.status}".`, 400);
 
   if (v.status === "shipped") {
@@ -36,6 +39,7 @@ export const PATCH = adminRoute(async (req, { params }) => {
   order.status = v.status;
   order.timeline.push({ status: v.status, at: new Date(), note: v.note });
   await order.save();
+  await logActivity(session, { action: "order.status", kind: "order", entityId: id, label: order.orderNumber, summary: `Order marked ${v.status}`, changes: [{ field: "Status", from: was.replace("_", " "), to: v.status }, ...(v.status === "shipped" ? [{ field: "Tracking", from: "—", to: `${v.carrier ?? ""} ${v.trackingNumber ?? ""}`.trim() }] : [])] });
 
   if (v.status === "shipped" || v.status === "delivered") notifyOrder(v.status, order);
   return ok({ order: toOrder(order.toObject()) });

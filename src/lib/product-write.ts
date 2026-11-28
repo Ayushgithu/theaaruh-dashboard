@@ -1,6 +1,7 @@
 import { ProductModel } from "@/models/Product";
 import type { ProductInput } from "./validation";
 import { artFor } from "./repo";
+import { validCareIcons } from "./extras";
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 80) || "product";
 
@@ -22,6 +23,9 @@ export function fieldsFromInput(v: ProductInput) {
     colors: v.colors,
     fabric: v.fabric,
     washCare: v.washCare,
+    careIcons: validCareIcons(v.careIcons),
+    customStitch: v.customStitch,
+    reorderLevel: v.reorderLevel,
     sizeGuides: v.sizeGuides,
     fit: v.fit,
     occasion: v.occasion,

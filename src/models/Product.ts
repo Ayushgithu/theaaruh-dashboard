@@ -28,6 +28,9 @@ const ProductSchema = new Schema(
     exchangeable: { type: Boolean, default: true },
     fabric: { type: String, default: "" },
     washCare: { type: String, default: "" },
+    careIcons: { type: [String], default: [] }, // keys from lib/extras.ts (cotton, handwash, nobleach …); shown as icons on the product page
+    customStitch: { type: Boolean, default: false }, // offers custom stitching (customer's own measurements) when it is switched on in Store rules
+    reorderLevel: Number, // low-stock alert level for this product; empty = use the Store rules level
     sizeGuides: { type: [String], default: [] }, // slugs of the size charts that apply (Dashboard → Size guides); empty = show all
     fit: { type: String, default: "" },
     occasion: { type: String, default: "" },

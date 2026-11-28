@@ -1,7 +1,7 @@
 "use client";
 import { brandName } from "@/lib/brand";
 import * as React from "react";
-import { Loader2, MapPin, Package, Phone, Printer, RefreshCcw, Search, Tag, Truck } from "lucide-react";
+import { FileText, Gift, Loader2, MapPin, Package, Pencil, Phone, Printer, RefreshCcw, Ruler, Search, Tag, Truck } from "lucide-react";
 import { toast } from "sonner";
 import type { Order, OrderStatus } from "@/lib/types";
 import { nextStatuses, STATUS_LABEL } from "@/lib/order-flow";
@@ -9,7 +9,8 @@ import { postJson } from "@/lib/api";
 import { cn, formatPrice, timeAgo } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/drawer";
-import { Input, Textarea } from "@/components/ui/form";
+import { Input, Select, Textarea } from "@/components/ui/form";
+import { INDIAN_STATES } from "@/lib/validation";
 import { WhatsAppIcon } from "@/components/ui/icons";
 import { ItemThumb, OrderStatusBadge, OrderTimeline, PaymentBadge } from "@/components/shared/order-ui";
 import { AdminPageHeader } from "./shell";
@@ -40,12 +41,14 @@ export function OrdersAdmin({ initial, shiprocket = false }: { initial: Order[];
   const [cancelling, setCancelling] = React.useState(false);
   const [note, setNote] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const [editAddr, setEditAddr] = React.useState(false);
+  const [addr, setAddr] = React.useState<Order["address"] | null>(null);
 
   const open = orders.find((o) => o.id === openId) ?? null;
   const list = orders.filter((o) => TABS.find((t) => t.id === tab)!.match(o) && `${o.orderNumber} ${o.customer.name} ${o.customer.email} ${o.customer.phone}`.toLowerCase().includes(q.toLowerCase()));
   const count = (t: Tab) => orders.filter(TABS.find((x) => x.id === t)!.match).length;
 
-  const close = () => { setOpenId(null); setShipping(false); setCancelling(false); setNote(""); setCarrier(""); setTracking(""); setTrackUrl(""); };
+  const close = () => { setEditAddr(false); setAddr(null); setOpenId(null); setShipping(false); setCancelling(false); setNote(""); setCarrier(""); setTracking(""); setTrackUrl(""); };
 
   const update = async (status: OrderStatus, extra: Record<string, string> = {}) => {
     if (!open) return;
@@ -73,13 +76,32 @@ export function OrdersAdmin({ initial, shiprocket = false }: { initial: Order[];
     setBusy(false);
   };
 
+  const saveAddr = async () => {
+    if (!open || !addr) return;
+    setBusy(true);
+    try {
+      const res = await postJson<{ order: Order; shiprocket: string }>(`/api/admin/orders/${open.id}/address`, { address: addr }, "PATCH");
+      setOrders((cur) => cur.map((o) => (o.id === res.order.id ? res.order : o)));
+      toast.success(res.shiprocket === "unchanged" ? "Nothing changed" : "Address updated", { description: res.shiprocket === "updated" ? "Shiprocket has the new address too." : res.shiprocket === "not-in-shiprocket" ? "The order is not in Shiprocket yet, so it will use this address when you ship." : undefined });
+      setEditAddr(false);
+    } catch (e) { toast.error("Could not change the address", { description: e instanceof Error ? e.message : "Please try again." }); }
+    setBusy(false);
+  };
+  const canEditAddr = !!open && ["placed", "confirmed", "shipped"].includes(open.status);
+  const hasInvoice = !!open && ["placed", "confirmed", "shipped", "delivered"].includes(open.status);
+
   const toPack = orders.filter((o) => o.status === "placed" || o.status === "confirmed");
   const phone91 = (p: string) => `91${p.replace(/\D/g, "").slice(-10)}`;
 
   return (
     <>
       <AdminPageHeader title="Orders" description="Every order placed on the website. Update the status and the customer is notified by email."
-        action={toPack.length > 0 ? <Button asChild variant="outline" className="h-auto max-w-full whitespace-normal py-2 text-center"><a href={`/print/orders?ids=${toPack.slice(0, 60).map((o) => o.id).join(",")}`} target="_blank" rel="noopener noreferrer"><Printer className="h-4 w-4" /> Print slips for {Math.min(toPack.length, 60)} order{toPack.length === 1 ? "" : "s"} to pack</a></Button> : undefined} />
+        action={toPack.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" className="h-auto max-w-full whitespace-normal py-2 text-center"><a href={`/print/orders?ids=${toPack.slice(0, 60).map((o) => o.id).join(",")}`} target="_blank" rel="noopener noreferrer"><Printer className="h-4 w-4" /> Print slips for {Math.min(toPack.length, 60)} order{toPack.length === 1 ? "" : "s"} to pack</a></Button>
+            <Button asChild variant="outline" className="h-auto max-w-full whitespace-normal py-2 text-center"><a href={`/api/admin/invoices/bulk?orders=${toPack.slice(0, 60).map((o) => o.id).join(",")}`} target="_blank" rel="noopener noreferrer"><FileText className="h-4 w-4" /> Invoices to pack (PDF)</a></Button>
+          </div>
+        ) : undefined} />
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div role="tablist" aria-label="Filter orders" className="no-scrollbar flex gap-1 overflow-x-auto rounded-sm bg-card p-1 shadow-card ring-1 ring-line">
@@ -143,7 +165,14 @@ export function OrdersAdmin({ initial, shiprocket = false }: { initial: Order[];
       <Dialog open={!!open} onClose={close} wide title={open ? `Order ${open.orderNumber}` : "Order"}>
         {open && (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center gap-3"><OrderStatusBadge status={open.status} className="text-sm" /><PaymentBadge order={open} /></div>
+            <div className="flex flex-wrap items-center gap-3"><OrderStatusBadge status={open.status} className="text-sm" /><PaymentBadge order={open} />
+              {hasInvoice && (
+                <span className="ml-auto flex flex-wrap gap-2">
+                  <Button asChild size="sm" variant="outline"><a href={`/api/admin/orders/${open.id}/invoice`} target="_blank" rel="noopener noreferrer"><FileText className="h-4 w-4" /> Invoice (PDF)</a></Button>
+                  {open.gift?.hidePrices && <Button asChild size="sm" variant="outline"><a href={`/api/admin/orders/${open.id}/invoice?prices=0`} target="_blank" rel="noopener noreferrer"><Gift className="h-4 w-4" /> Invoice without prices</a></Button>}
+                </span>
+              )}
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <section className="rounded-sm border border-line p-4 text-sm">
@@ -156,8 +185,27 @@ export function OrdersAdmin({ initial, shiprocket = false }: { initial: Order[];
                 </div>
               </section>
               <section className="rounded-sm border border-line p-4 text-sm">
-                <p className="flex items-center gap-1.5 text-xs font-semibold"><MapPin className="h-3.5 w-3.5" /> Ship to</p>
-                <address className="mt-1 not-italic leading-relaxed"><strong className="font-semibold text-ink">{open.address.name}</strong><br />{open.address.line1}{open.address.line2 ? `, ${open.address.line2}` : ""}<br />{open.address.city}, {open.address.state} {open.address.pincode}<br />{open.address.phone}</address>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold"><MapPin className="h-3.5 w-3.5" /> Ship to</p>
+                  {canEditAddr && !editAddr && <Button size="sm" variant="ghost" onClick={() => { setAddr({ ...open.address }); setEditAddr(true); }}><Pencil className="h-3.5 w-3.5" /> Edit address</Button>}
+                </div>
+                {editAddr && addr ? (
+                  <div className="mt-2 space-y-2">
+                    <Input aria-label="Name" placeholder="Name" value={addr.name} onChange={(e) => setAddr({ ...addr, name: e.target.value })} />
+                    <Input aria-label="Phone" placeholder="Phone" inputMode="tel" value={addr.phone} onChange={(e) => setAddr({ ...addr, phone: e.target.value })} />
+                    <Input aria-label="Address line 1" placeholder="Address line 1" value={addr.line1} onChange={(e) => setAddr({ ...addr, line1: e.target.value })} />
+                    <Input aria-label="Address line 2" placeholder="Address line 2 (optional)" value={addr.line2 ?? ""} onChange={(e) => setAddr({ ...addr, line2: e.target.value })} />
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input aria-label="City" placeholder="City" value={addr.city} onChange={(e) => setAddr({ ...addr, city: e.target.value })} />
+                      <Input aria-label="Pincode" placeholder="Pincode" inputMode="numeric" maxLength={6} value={addr.pincode} onChange={(e) => setAddr({ ...addr, pincode: e.target.value.replace(/\D/g, "") })} />
+                    </div>
+                    <Select aria-label="State" value={addr.state} onChange={(e) => setAddr({ ...addr, state: e.target.value })}><option value="">Select state</option>{INDIAN_STATES.map((x) => <option key={x}>{x}</option>)}</Select>
+                    {open.tracking?.shiprocketOrderId && <p className="text-xs text-amber-700">This order is in Shiprocket: the address is updated there too. It only works before the courier picks the parcel up.</p>}
+                    <div className="flex gap-2"><Button size="sm" className="flex-1" disabled={busy} onClick={saveAddr}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save address"}</Button><Button size="sm" variant="ghost" onClick={() => setEditAddr(false)}>Cancel</Button></div>
+                  </div>
+                ) : (
+                  <address className="mt-1 not-italic leading-relaxed"><strong className="font-semibold text-ink">{open.address.name}</strong><br />{open.address.line1}{open.address.line2 ? `, ${open.address.line2}` : ""}<br />{open.address.city}, {open.address.state} {open.address.pincode}<br />{open.address.phone}</address>
+                )}
               </section>
             </div>
 
@@ -167,15 +215,28 @@ export function OrdersAdmin({ initial, shiprocket = false }: { initial: Order[];
                 {open.items.map((i) => (
                   <li key={`${i.productId}|${i.size ?? ""}|${i.color ?? ""}`} className="flex items-center gap-3 p-3">
                     <ItemThumb item={i} />
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{i.name}</p><p className="text-xs">{[i.size && `Size ${i.size}`, i.color, `${formatPrice(i.price)} × ${i.quantity}`].filter(Boolean).join(" · ")}</p></div>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{i.name}</p><p className="text-xs">{[i.size && `Size ${i.size}`, i.color, `${formatPrice(i.price)} × ${i.quantity}`].filter(Boolean).join(" · ")}</p>
+                      {i.stitch && <p className="mt-1 flex items-start gap-1.5 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800"><Ruler className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span><strong>Custom stitching (inches):</strong> {Object.entries(i.stitch.measurements).map(([k, v]) => `${k} ${v}`).join(" · ")}{i.stitch.note ? ` — ${i.stitch.note}` : ""}</span></p>}</div>
                     <p className="text-sm font-bold text-ink">{formatPrice(i.price * i.quantity)}</p>
                   </li>
                 ))}
               </ul>
+              {open.gift && (
+                <div className="mt-3 rounded-sm border border-pink-200 bg-pink-50 p-3 text-sm text-pink-900">
+                  <p className="flex items-center gap-1.5 font-semibold"><Gift className="h-4 w-4" /> This is a gift</p>
+                  <ul className="mt-1 space-y-0.5 text-xs">
+                    {open.gift.wrap && <li>Gift wrap: yes{open.giftFee ? ` (${formatPrice(open.giftFee)})` : ""}</li>}
+                    {open.gift.message && <li>Message card: “{open.gift.message}”{open.gift.from ? ` — ${open.gift.from}` : ""}</li>}
+                    {open.gift.hidePrices && <li>Hide prices on the invoice in the parcel — use “Invoice without prices”.</li>}
+                  </ul>
+                </div>
+              )}
               <dl className="ml-auto mt-3 w-full max-w-xs space-y-1 text-sm">
                 <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatPrice(open.subtotal)}</dd></div>
                 {open.coupon && <div className="flex justify-between text-emerald-700"><dt>Coupon ({open.coupon.code})</dt><dd>{open.discount ? `−${formatPrice(open.discount)}` : "Free delivery"}</dd></div>}
                 <div className="flex justify-between"><dt>Delivery</dt><dd>{open.shipping ? formatPrice(open.shipping) : "Free"}</dd></div>
+                {!!open.giftFee && <div className="flex justify-between"><dt>Gift wrap</dt><dd>{formatPrice(open.giftFee)}</dd></div>}
+                {!!open.stitchingFee && <div className="flex justify-between"><dt>Custom stitching</dt><dd>{formatPrice(open.stitchingFee)}</dd></div>}
                 <div className="flex justify-between border-t border-line pt-1.5 text-base font-bold text-ink"><dt>Total</dt><dd>{formatPrice(open.total)}</dd></div>
               </dl>
               {open.payment.razorpayPaymentId && <p className="mt-2 text-xs">Razorpay payment: {open.payment.razorpayPaymentId}{open.payment.refundId ? ` · refund ${open.payment.refundId}` : ""}</p>}

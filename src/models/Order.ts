@@ -1,7 +1,7 @@
 import mongoose, { Schema } from "mongoose";
 
 const ItemSchema = new Schema(
-  { product: { type: Schema.Types.ObjectId, ref: "Product" }, slug: String, name: String, brand: String, size: String, color: String, price: Number, quantity: Number, image: String, art: Schema.Types.Mixed, returnable: { type: Boolean, default: true }, exchangeable: { type: Boolean, default: true } },
+  { product: { type: Schema.Types.ObjectId, ref: "Product" }, slug: String, name: String, brand: String, size: String, color: String, price: Number, quantity: Number, image: String, art: Schema.Types.Mixed, stitch: Schema.Types.Mixed, returnable: { type: Boolean, default: true }, exchangeable: { type: Boolean, default: true } },
   { _id: false },
 );
 
@@ -33,6 +33,9 @@ const OrderSchema = new Schema(
     tracking: new Schema({ carrier: String, number: String, url: String, labelUrl: String, shiprocketOrderId: String, shipmentId: String }, { _id: false }),
     trackingEvents: [new Schema({ status: String, at: Date, location: String, note: String }, { _id: false })],
     deliveredAt: Date,
+    gift: new Schema({ wrap: Boolean, message: String, from: String, hidePrices: Boolean }, { _id: false }), // gift options chosen at checkout
+    giftFee: { type: Number, default: 0 }, // gift wrap charge included in total
+    stitchingFee: { type: Number, default: 0 }, // custom stitching charge included in total
     walletUsed: { type: Number, default: 0 },
     walletRefunded: { type: Boolean, default: false },
     expectedBy: Date,

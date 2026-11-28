@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 import type { Product } from "@/lib/types";
 import { uploadImages, uploadVideo } from "@/lib/api";
-import { discountPct } from "@/lib/utils";
+import { cn, discountPct } from "@/lib/utils";
+import { CARE_ICONS } from "@/lib/extras";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, Switch, Textarea } from "@/components/ui/form";
 import { PhotoUpload } from "@/components/shared/photo-upload";
@@ -62,6 +63,9 @@ export function ProductForm({ product, categories = [], onSave, onCancel }: {
     catch (e) { toast.error("Video upload failed", { description: e instanceof Error ? e.message : "Please try again." }); }
     finally { setVideoBusy(false); }
   };
+  const [careIcons, setCareIcons] = React.useState<string[]>(product?.careIcons ?? []);
+  const [customStitch, setCustomStitch] = React.useState(!!product?.customStitch);
+  const [reorderLevel, setReorderLevel] = React.useState(typeof product?.reorderLevel === "number" ? String(product.reorderLevel) : "");
   const [returnable, setReturnable] = React.useState(product?.returnable !== false);
   const [exchangeable, setExchangeable] = React.useState(product?.exchangeable !== false);
   const [guides, setGuides] = React.useState<{ name: string; slug: string; active: boolean }[]>([]);
@@ -140,7 +144,7 @@ export function ProductForm({ product, categories = [], onSave, onCancel }: {
         sizes: womenSizes.map((s) => ({ label: s.label, qty: Number(s.qty) || 0 })),
         kidSizes: showKids ? kidSizes.map((k) => ({ label: k.label, extra: Number(k.extra) || 0 })) : [],
         sizeGuides: guideSlugs,
-        colors: colorPayload, videoUrl: videoUrl.trim(), returnable, exchangeable, flashPrice: flashOn ? Number(flashPrice) : undefined, flashEndsAt: flashOn ? new Date(flashEnds).toISOString() : undefined,
+        colors: colorPayload, videoUrl: videoUrl.trim(), careIcons, customStitch, reorderLevel: reorderLevel.trim() === "" ? undefined : Number(reorderLevel), returnable, exchangeable, flashPrice: flashOn ? Number(flashPrice) : undefined, flashEndsAt: flashOn ? new Date(flashEnds).toISOString() : undefined,
         fabric: v.fabric?.trim() ?? "", fit: v.fit?.trim() ?? "", occasion: v.occasion?.trim() ?? "", washCare: v.washCare?.trim() ?? "",
         specs: Object.fromEntries(specs.filter((s) => s.k.trim() && s.v.trim()).map((s) => [s.k.trim(), s.v.trim()])),
         highlights: lines(v.highlights).slice(0, 3),
@@ -277,6 +281,16 @@ export function ProductForm({ product, categories = [], onSave, onCancel }: {
         <Field label="Fit" hint="e.g. Regular, Relaxed, A-line"><Input {...register("fit")} /></Field>
         <Field label="Occasion" hint="Creates a “shop by occasion” page on the website — use the same spelling every time"><Input list="occasion-options" {...register("occasion")} /><datalist id="occasion-options">{["Festive", "Wedding", "Party", "Casual", "Daily wear", "Office", "Loungewear"].map((o) => <option key={o} value={o} />)}</datalist></Field>
         <Field label="Wash care" className="sm:col-span-3" hint="e.g. Hand wash cold. Do not bleach. Dry in shade."><Input {...register("washCare")} /></Field>
+        <div className="sm:col-span-3">
+          <p className="mb-1 text-sm font-medium text-ink">Fabric &amp; care icons (optional)</p>
+          <p className="mb-2 text-xs">Tick the ones that apply. They show as small icons on the product page.</p>
+          <div className="flex flex-wrap gap-2">
+            {CARE_ICONS.map((c) => {
+              const on = careIcons.includes(c.key);
+              return <button type="button" key={c.key} aria-pressed={on} onClick={() => setCareIcons((cur) => (on ? cur.filter((k) => k !== c.key) : [...cur, c.key]))} className={cn("min-h-9 rounded-full border px-3 text-xs font-medium transition", on ? "border-primary bg-primary text-white" : "border-line bg-card text-body hover:border-primary")}>{c.label}</button>;
+            })}
+          </div>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -304,6 +318,8 @@ export function ProductForm({ product, categories = [], onSave, onCancel }: {
       </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex items-center justify-between gap-3 rounded-sm border border-line bg-surface p-4"><div><p className="text-sm font-semibold text-ink">Offer custom stitching</p><p className="text-xs">Customer can enter own measurements (kurti, blouse, lehenga). Needs “Custom stitching” ON in Store rules.</p></div><Switch checked={customStitch} onChange={setCustomStitch} label="Offer custom stitching" /></div>
+        <Field label="Reorder alert level (optional)" hint="Bell warns when a size has this many pieces or fewer. Empty = use the Store rules level."><Input inputMode="numeric" value={reorderLevel} onChange={(e) => setReorderLevel(e.target.value.replace(/\D/g, "").slice(0, 3))} /></Field>
         <div className="flex items-center justify-between gap-3 rounded-sm border border-line bg-surface p-4"><div><p className="text-sm font-semibold text-ink">Allow return (refund)</p><p className="text-xs">Switch off for sale or custom pieces.</p></div><Switch checked={returnable} onChange={setReturnable} label="Allow return" /></div>
         <div className="flex items-center justify-between gap-3 rounded-sm border border-line bg-surface p-4"><div><p className="text-sm font-semibold text-ink">Allow exchange</p><p className="text-xs">Customers can swap for another size.</p></div><Switch checked={exchangeable} onChange={setExchangeable} label="Allow exchange" /></div>
       </div>

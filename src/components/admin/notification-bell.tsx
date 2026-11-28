@@ -3,16 +3,16 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, CheckCheck, Inbox, ShoppingBag } from "lucide-react";
+import { Bell, CheckCheck, Inbox, PackageX, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { cn, timeAgo } from "@/lib/utils";
 
-interface Note { id: string; kind: "order" | "enquiry"; title: string; body: string; href: string; at: string }
+interface Note { id: string; kind: "order" | "enquiry" | "stock"; title: string; body: string; href: string; at: string }
 
 const SEEN_KEY = "lc_admin_notif_seen";
 const POLL_MS = 15000;
-const ICON = { order: ShoppingBag, enquiry: Inbox } as const;
-const TINT = { order: "bg-emerald-50 text-emerald-600", enquiry: "bg-primary-faint text-primary" } as const;
+const ICON = { order: ShoppingBag, enquiry: Inbox, stock: PackageX } as const;
+const TINT = { order: "bg-emerald-50 text-emerald-600", enquiry: "bg-primary-faint text-primary", stock: "bg-amber-50 text-amber-700" } as const;
 
 const DISMISSED_KEY = "lc_admin_notif_dismissed";
 const readDismissed = (): string[] => { try { const v = JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };

@@ -29,6 +29,7 @@ export function StoreRulesAdmin({ initial }: { initial: StoreRules }) {
   const [codPins, setCodPins] = React.useState(initial.cod.blockedPincodes.join(", "));
   const [noPins, setNoPins] = React.useState(initial.blockedPincodes.join(", "));
   const [reasons, setReasons] = React.useState(initial.returns.reasons.join("\n"));
+  const [stitchFields, setStitchFields] = React.useState(initial.stitching.fields.join("\n"));
   const [busy, setBusy] = React.useState(false);
   const set = <K extends keyof StoreRules>(k: K, v: Partial<StoreRules[K]>) => setR((c) => ({ ...c, [k]: typeof c[k] === "object" && !Array.isArray(c[k]) ? { ...(c[k] as object), ...(v as object) } : (v as never) }));
   const num = (v: string) => (v === "" ? 0 : Number(v));
@@ -36,7 +37,7 @@ export function StoreRulesAdmin({ initial }: { initial: StoreRules }) {
   const save = async () => {
     setBusy(true);
     try {
-      const body: StoreRules = { ...r, cod: { ...r.cod, blockedPincodes: pins(codPins) }, blockedPincodes: pins(noPins), returns: { ...r.returns, reasons: reasons.split("\n").map((x) => x.trim()).filter(Boolean) } };
+      const body: StoreRules = { ...r, cod: { ...r.cod, blockedPincodes: pins(codPins) }, blockedPincodes: pins(noPins), returns: { ...r.returns, reasons: reasons.split("\n").map((x) => x.trim()).filter(Boolean) }, stitching: { ...r.stitching, fields: stitchFields.split("\n").map((x) => x.trim()).filter(Boolean) } };
       const res = await postJson<{ rules: StoreRules }>("/api/admin/store-rules", body, "PUT");
       setR(res.rules);
       toast.success("Store rules saved", { description: "They are live on the website within a few seconds." });
@@ -153,6 +154,32 @@ export function StoreRulesAdmin({ initial }: { initial: StoreRules }) {
         <Card title="Store wallet (credit)" hint="Refunds can go to the customer's wallet instantly; they use it on their next order. Customers can still choose a refund to their bank / original payment.">
           <Row title="Wallet is available"><Switch checked={r.wallet.enabled} onChange={(v) => set("wallet", { enabled: v })} label="Wallet enabled" /></Row>
           <Field label="Bonus when a refund goes to the wallet (%)" hint="e.g. 5 = a ₹1,000 refund becomes ₹1,050 of credit. 0 = no bonus. This encourages customers to pick wallet and come back."><Input inputMode="numeric" value={r.wallet.bonusPercent} onChange={(e) => set("wallet", { bonusPercent: num(e.target.value) })} /></Field>
+        </Card>
+
+        <Card title="Reorder alerts" hint="The bell warns you when a size is running low, so you can restock before it sells out. A product can set its own level (Clothing → edit product).">
+          <Row title="Send low-stock alerts to the bell"><Switch checked={r.reorder.enabled} onChange={(v) => set("reorder", { enabled: v })} label="Reorder alerts" /></Row>
+          <Field label="Alert when a size has this many pieces or fewer" hint="e.g. 3 = alert at 3, 2, 1 or 0 pieces left."><Input inputMode="numeric" value={r.reorder.threshold} onChange={(e) => set("reorder", { threshold: num(e.target.value) })} /></Field>
+        </Card>
+
+        <Card title="Gift options" hint="At checkout the customer can tick “This is a gift”: gift wrap, a message card, and an invoice without prices in the parcel.">
+          <Row title="Show gift options at checkout"><Switch checked={r.gift.enabled} onChange={(v) => set("gift", { enabled: v })} label="Gift options" /></Row>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Gift wrap fee (₹)" hint="0 = free gift wrap"><Input inputMode="numeric" value={r.gift.wrapFee} onChange={(e) => set("gift", { wrapFee: num(e.target.value) })} /></Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Row title="Message card" text="Customer writes a short note"><Switch checked={r.gift.messageCard} onChange={(v) => set("gift", { messageCard: v })} label="Message card" /></Row>
+            <Row title="Hide prices on invoice" text="Customer can choose this"><Switch checked={r.gift.hidePrices} onChange={(v) => set("gift", { hidePrices: v })} label="Hide prices option" /></Row>
+          </div>
+        </Card>
+
+        <Card title="Custom stitching" hint="Customers enter their own measurements at checkout; they go with the order and print on the invoice. Also tick “Offer custom stitching” on each product (kurti, blouse, lehenga…) that allows it.">
+          <Row title="Custom stitching is on"><Switch checked={r.stitching.enabled} onChange={(v) => set("stitching", { enabled: v })} label="Custom stitching" /></Row>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Extra charge per piece (₹)" hint="0 = free"><Input inputMode="numeric" value={r.stitching.fee} onChange={(e) => set("stitching", { fee: num(e.target.value) })} /></Field>
+            <Field label="Extra days to make it" hint="Shown to the customer"><Input inputMode="numeric" value={r.stitching.extraDays} onChange={(e) => set("stitching", { extraDays: num(e.target.value) })} /></Field>
+          </div>
+          <Field label="Measurements to ask for (one per line)"><Textarea className="min-h-28" value={stitchFields} onChange={(e) => setStitchFields(e.target.value)} /></Field>
+          <Field label="Note shown to the customer"><Input value={r.stitching.note} onChange={(e) => set("stitching", { note: e.target.value })} /></Field>
         </Card>
 
         <Card title="Parcel size (for Shiprocket)" hint="Default package used when you create a shipment. Weight is per piece of clothing.">

@@ -6,9 +6,10 @@ import { getRules } from "@/lib/settings";
 import { shipOrder } from "@/lib/shiprocket";
 import { notifyOrder } from "@/lib/order-notify";
 import { toOrder } from "@/lib/repo-shop";
+import { logActivity } from "@/lib/activity";
 
 /** One click: create the shipment in Shiprocket, assign a courier + AWB, schedule pickup, save the label and tracking, mark the order shipped. */
-export const POST = adminRoute(async (_req, { params }) => {
+export const POST = adminRoute(async (_req, { params }, session) => {
   const { id } = await params;
   if (!mongoose.isValidObjectId(id)) throw new HttpError("Order not found.", 404);
   await connectDB();
@@ -33,5 +34,6 @@ export const POST = adminRoute(async (_req, { params }) => {
   order.timeline.push({ status: "shipped", at: new Date(), note: `Shipped with ${r.courier || "courier"} (AWB ${r.awb})` });
   await order.save();
   notifyOrder("shipped", order);
+  await logActivity(session, { action: "order.ship", kind: "order", entityId: id, label: order.orderNumber, summary: `Shipped with ${r.courier || "courier"} (AWB ${r.awb})` });
   return ok({ order: toOrder(order.toObject()), warnings: r.warnings });
 });

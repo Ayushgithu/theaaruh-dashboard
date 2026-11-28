@@ -69,6 +69,9 @@ export const productInput = z.object({
   flashPrice: z.coerce.number().int().min(1).max(10_000_000).optional(),
   flashEndsAt: z.string().max(40).optional(),
   videoUrl: z.string().trim().max(300).refine((v) => v === "" || /^https?:\/\//i.test(v) || /^\/api\/videos\/[a-f0-9]{24}$/.test(v), "Video link must start with https://").default(""),
+  careIcons: z.array(z.string().trim().max(30)).max(12).default([]),
+  customStitch: z.boolean().default(false),
+  reorderLevel: optNum(0, 999),
   returnable: z.boolean().default(true),
   exchangeable: z.boolean().default(true),
   featured: z.boolean().default(false),
@@ -202,6 +205,12 @@ export const storeRulesSchema = z.object({
   }),
   shipment: z.object({ weightKg: z.coerce.number().min(0.05).max(30), lengthCm: z.coerce.number().min(1).max(200), breadthCm: z.coerce.number().min(1).max(200), heightCm: z.coerce.number().min(0.5).max(200) }),
   wallet: z.object({ enabled: z.boolean(), bonusPercent: z.coerce.number().min(0).max(30) }),
+  gift: z.object({ enabled: z.boolean(), wrapFee: z.coerce.number().int().min(0).max(5000), messageCard: z.boolean(), hidePrices: z.boolean() }).default({ enabled: false, wrapFee: 49, messageCard: true, hidePrices: true }),
+  stitching: z.object({
+    enabled: z.boolean(), fee: z.coerce.number().int().min(0).max(20000), extraDays: z.coerce.number().int().min(0).max(60),
+    fields: z.array(z.string().trim().min(1).max(30)).min(1, "Add at least one measurement").max(14), note: z.string().trim().max(300),
+  }).default({ enabled: false, fee: 0, extraDays: 5, fields: ["Bust", "Waist", "Hip", "Shoulder", "Length", "Sleeve length"], note: "" }),
+  reorder: z.object({ enabled: z.boolean(), threshold: z.coerce.number().int().min(0).max(500) }).default({ enabled: true, threshold: 3 }),
   homeSections: z.object({ bestSellers: z.boolean(), shopBy: z.boolean(), newArrivals: z.boolean(), lookbook: z.boolean() }).default({ bestSellers: true, shopBy: true, newArrivals: true, lookbook: true }),
   delivery: z.object({
     handlingDays: z.coerce.number().int().min(0).max(10), cutoffHour: z.coerce.number().int().min(0).max(23),

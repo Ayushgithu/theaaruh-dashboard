@@ -55,7 +55,7 @@ export default async function PrintOrdersPage({ searchParams }: { searchParams: 
                 <thead><tr className="border-b border-ink text-left text-xs uppercase tracking-wider"><th className="w-8 py-2">✓</th><th className="py-2">Item</th><th className="py-2">Size</th><th className="py-2">Colour</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Price</th></tr></thead>
                 <tbody>
                   {o.items.map((i, k) => (
-                    <tr key={k} className="border-b border-line"><td className="py-2.5"><span className="inline-block h-4 w-4 border-2 border-ink" /></td><td className="py-2.5 font-semibold">{i.name}</td><td className="py-2.5">{i.size ?? "—"}</td><td className="py-2.5">{i.color ?? "—"}</td><td className="py-2.5 text-right font-bold">{i.quantity}</td><td className="py-2.5 text-right">{formatPrice(i.price * i.quantity)}</td></tr>
+                    <tr key={k} className="border-b border-line"><td className="py-2.5"><span className="inline-block h-4 w-4 border-2 border-ink" /></td><td className="py-2.5 font-semibold">{i.name}{i.stitch && <span className="mt-1 block text-xs font-normal">✂ CUSTOM STITCH (inches): {Object.entries(i.stitch.measurements).map(([k, v]) => `${k} ${v}`).join(" · ")}{i.stitch.note ? ` — ${i.stitch.note}` : ""}</span>}</td><td className="py-2.5">{i.size ?? "—"}</td><td className="py-2.5">{i.color ?? "—"}</td><td className="py-2.5 text-right font-bold">{i.quantity}</td><td className="py-2.5 text-right">{formatPrice(i.price * i.quantity)}</td></tr>
                   ))}
                 </tbody>
               </table></div>
@@ -63,9 +63,19 @@ export default async function PrintOrdersPage({ searchParams }: { searchParams: 
                 <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatPrice(o.subtotal)}</dd></div>
                 {o.coupon && <div className="flex justify-between"><dt>Coupon ({o.coupon.code})</dt><dd>{o.discount ? `−${formatPrice(o.discount)}` : "Free delivery"}</dd></div>}
                 <div className="flex justify-between"><dt>Delivery</dt><dd>{o.shipping ? formatPrice(o.shipping) : "Free"}</dd></div>
+                {!!o.giftFee && <div className="flex justify-between"><dt>Gift wrap</dt><dd>{formatPrice(o.giftFee)}</dd></div>}
+                {!!o.stitchingFee && <div className="flex justify-between"><dt>Custom stitching</dt><dd>{formatPrice(o.stitchingFee)}</dd></div>}
                 {(o.walletUsed ?? 0) > 0 && <div className="flex justify-between"><dt>Wallet credit</dt><dd>−{formatPrice(o.walletUsed!)}</dd></div>}
                 <div className="flex justify-between border-t border-ink pt-1 text-base font-bold"><dt>Total</dt><dd>{formatPrice(o.total)}</dd></div>
               </dl>
+              {o.gift && (
+                <div className="mt-4 rounded-xl border-2 border-dashed border-ink p-3 text-sm">
+                  <p className="font-bold uppercase tracking-wider">🎁 Gift order</p>
+                  {o.gift.wrap && <p>Gift wrap this parcel.</p>}
+                  {o.gift.message && <p>Message card: “{o.gift.message}”{o.gift.from ? ` — ${o.gift.from}` : ""}</p>}
+                  {o.gift.hidePrices && <p className="font-semibold">Put the invoice WITHOUT prices in the parcel (Orders → Invoice without prices).</p>}
+                </div>
+              )}
               <p className="mt-4 text-xs">Packed by: ________ &nbsp; Checked by: ________ &nbsp; Gift wrap / note: ____________________</p>
               {rules.returns.enabled && <p className="mt-2 text-[11px]">Thank you for shopping with {brandName}! Exchange/return within {Math.max(rules.returns.returnDays, rules.returns.exchangeDays)} days of delivery — request it from your order page.</p>}
             </div>

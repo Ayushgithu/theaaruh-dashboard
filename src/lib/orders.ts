@@ -12,6 +12,7 @@ import { checkoutParams, razorpay, razorpayConfigured } from "./razorpay";
 import { unitsOf } from "./repo";
 import { getCartLines } from "./repo-shop";
 import { customerCanCancel } from "./order-flow";
+import { invoiceOnConfirm, voidInvoiceForOrder } from "./invoice-store";
 import type { Address, CustomerUser, OrderStatus, PaymentMethod } from "./types";
 
 const PAYMENT_WINDOW_MS = 30 * 60_000;
@@ -193,7 +194,7 @@ export async function markOrderPaid(orderId: string, paymentId: string) {
     if (r.modifiedCount === 1) {
       const o: any = await OrderModel.findById(orderId).select("user").lean();
       if (o) await CartModel.updateOne({ user: o.user }, { $set: { items: [] } });
-      return true;
+      await invoiceOnConfirm(orderId); return true;
     }
     return false;
   }
@@ -204,7 +205,7 @@ export async function markOrderPaid(orderId: string, paymentId: string) {
   if (res.modifiedCount === 1) {
     const o: any = await OrderModel.findById(orderId).select("user").lean();
     if (o) await CartModel.updateOne({ user: o.user }, { $set: { items: [] } }); // bought → leaves the cart (and the admin's Carts view)
-    return true;
+    await invoiceOnConfirm(orderId); return true;
   }
 
   // Paid after the order had already expired and its stock was released: try to take the stock again, else refund.
@@ -220,7 +221,7 @@ export async function markOrderPaid(orderId: string, paymentId: string) {
     late.timeline.push({ status: "confirmed", at: now, note: "Payment received after the payment window; stock was still available" });
     await late.save();
     await CartModel.updateOne({ user: late.user }, { $set: { items: [] } });
-    return true;
+    await invoiceOnConfirm(orderId); return true;
   } catch {
     await razorpay().payments.refund(paymentId, { amount: late.total * 100 }).catch((e: unknown) => console.error("[payment] late refund failed:", e));
     late.payment.status = "refunded";
@@ -271,5 +272,6 @@ export async function cancelOrder(orderId: string, opts: { by: "customer" | "adm
   await order.save();
   await releaseStock(String(order._id));
   await refundWalletPart(String(order._id), "Order cancelled", order.walletUsed ?? 0);
+  await voidInvoiceForOrder(String(order._id));
   return order;
 }
