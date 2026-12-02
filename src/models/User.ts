@@ -24,6 +24,7 @@ const UserSchema = new Schema(
     otpSentAt: { type: Date, select: false },
     resetTokenHash: { type: String, select: false },
     resetExpires: { type: Date, select: false },
+    deletedAt: { type: Date }, // the customer deleted their account: personal details are erased, the record stays so past orders keep their link
   },
   { timestamps: true },
 );

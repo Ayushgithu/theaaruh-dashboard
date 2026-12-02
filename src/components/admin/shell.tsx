@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Bell, ShieldCheck, GalleryHorizontal, ImageIcon, Inbox, SlidersHorizontal, Undo2, Shirt, LayoutDashboard, Megaphone, Menu, Settings, ExternalLink, ShoppingBag, ShoppingCart, Users, Search, GripVertical, Ruler, LayoutGrid, Clapperboard, Star, Tag } from "lucide-react";
-import { DatabaseBackup, FileText, History, Receipt } from "lucide-react";
+import { DatabaseBackup, FileText, History, Lock, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Drawer } from "@/components/ui/drawer";
 import { LogoMark } from "@/components/ui/icons";
@@ -78,6 +78,7 @@ const sections: { title: string; items: NavItem[] }[] = [
       { label: "Notifications", href: "/admin/notifications", Icon: Bell },
       { label: "Store rules", href: "/admin/rules", Icon: SlidersHorizontal },
       { label: "Invoice settings", href: "/admin/invoice-settings", Icon: Receipt },
+      { label: "Privacy (DPDP)", href: "/admin/privacy", Icon: Lock },
       { label: "Activity log", href: "/admin/activity", Icon: History },
       { label: "Backup & restore", href: "/admin/backup", Icon: DatabaseBackup },
       { label: "Settings", href: "/admin/settings", Icon: Settings },
